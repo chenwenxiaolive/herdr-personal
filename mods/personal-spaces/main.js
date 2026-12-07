@@ -1,7 +1,5 @@
-// Workspace spaces: stable colored avatars, worktrees under their checkout,
-// grouped by machine when more than one is known. Git branch and ahead/behind
-// appear below the space's name; each row's right edge shows its agents' states. Click to
-// switch, right-click for its menu, drag to reorder.
+// Spaces are grouped by machine, with worktrees nested under their checkout.
+// The Git branch and ahead/behind counts appear below the name, with agent states on the right.
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -145,10 +143,6 @@ const FETCH_SCRIPT = [
   'export GIT_SSH_COMMAND="$ssh_command -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=2"',
   "exec git --no-optional-locks -c credential.interactive=false -c http.lowSpeedLimit=1 -c http.lowSpeedTime=30 fetch --all --quiet --jobs=1 --no-recurse-submodules --no-write-fetch-head --no-auto-gc --no-prune --no-tags </dev/null",
 ].join("\n");
-
-// What a stored color name looks like on an avatar (the same in every mod
-// that draws space avatars): one strong color per hue, light and dark alike.
-const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
 
 export default class Spaces extends View {
   init(_props, cx) {
@@ -588,11 +582,6 @@ export default class Spaces extends View {
 
   row({ w, i, g, tree, kids = 0 }, t) {
     const on = w.active;
-    const colors = shared("space.colors") ?? {};
-    const color = colors[w.id] ?? "ansi6";
-    const fill = color.startsWith("#") ? color : (MARK[color] ?? t[color]);
-    // A checkout with worktrees folds them as an agent folds its sub-agents: hovered, its
-    // avatar turns into the arrow; folded, a dim count at the end says how many and opens them.
     const folded = kids > 0 && this.foldedRepos.has(g.repo);
     const stop = (_e, cx) => cx.stop_propagation();
     const toggle = (_e, cx) => { cx.stop_propagation(); this.toggleRepo(g.repo, cx); };
@@ -641,24 +630,22 @@ export default class Spaces extends View {
         cx.notify();
       })
       .on_mouse_down("right", () => this.menu(w))
-      // The same tree lines as sub-agents: from the checkout's avatar center, turning into the branch icon.
+      // Connect nested worktrees to their checkout, ending just before the text.
       .when(tree === "├─", el => el.child(div().absolute().left(16.25).top(0).bottom(0).w(1.5).bg(t.input)))
-      .when(Boolean(tree), el => el.child(div().absolute().left(16.25).top(11 - SPACE_ROW_HEIGHT / 2).h(SPACE_ROW_HEIGHT - 11).w(9.75).border_l(1.5).border_b(1.5).rounded_bl(6).border_color(t.input)))
+      .when(Boolean(tree), el => el.child(div().absolute().left(16.25).top(11 - SPACE_ROW_HEIGHT / 2).h(SPACE_ROW_HEIGHT - 11).w(7.75).border_l(1.5).border_b(1.5).rounded_bl(6).border_color(t.input)))
       .child(
         h_flex()
           .w_full().min_w(0)
           .gap(8)
           .items_center()
-          .when(Boolean(tree), el => el.pl(20).child(h_flex().size(18).flex_none().items_center().justify_center()
-            .child(svg("mods/workspace-chrome/branch.svg").size(16).text_color(t.dim))))
-          .when(!tree && kids > 0 && this.hovered === w.id, el => el.child(h_flex().id(`space-fold-${w.id}`).size(18).flex_none().items_center().justify_center()
-            .role("button").accessibility_label(folded ? "Expand worktrees" : "Collapse worktrees")
-            .on_mouse_down("left", stop).on_click(toggle)
-            .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(12).text_color(t.foreground))))
-          .when(!tree && !(kids > 0 && this.hovered === w.id), el => el.child(h_flex().size(18).flex_none().rounded(5).bg(fill).items_center().justify_center().text_size(11).font_bold().text_color("#ffffff").child([...w.name][0]?.toUpperCase() ?? "?")))
+          .when(Boolean(tree), el => el.pl(20))
           .child(v_flex().flex_1().min_w(0).gap(2)
             .child(div().h(18).min_w(0).truncate().text_color(t.foreground).child(w.name))
             .when(Boolean(g), el => el.child(this.gitSubtitle(g, tree, w.name, t))))
+          .when(kids > 0 && this.hovered === w.id, el => el.child(h_flex().id(`space-fold-${w.id}`).size(18).flex_none().items_center().justify_center()
+            .role("button").accessibility_label(folded ? "Expand worktrees" : "Collapse worktrees")
+            .on_mouse_down("left", stop).on_click(toggle)
+            .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(12).text_color(t.foreground))))
           .when(folded, el => el.child(div().id(`space-count-${w.id}`).h(20).min_w(20).px(4).flex_none().flex().items_center().justify_center().rounded(4)
             .text_size(11).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
             .role("button").accessibility_label("Expand worktrees")
@@ -669,6 +656,7 @@ export default class Spaces extends View {
 
   render(cx) {
     const t = theme();
+    // The Focus panel and new-tab menu use these shared space colors.
     const palette = ["ansi6", "ansi3", "ansi4", "ansi5", "ansi2", "ansi1"];
     const sp = spaces();
     const list = agents();

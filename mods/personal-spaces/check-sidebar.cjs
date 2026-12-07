@@ -138,7 +138,7 @@ for (const width of [180, 200, 240, 268, 480]) {
   assert.deepEqual(Object.keys(ag.folded).sort(), ["far/t1", "sp-gone", "t0"], "an ended agent's fold goes; a quiet machine's and group headers stay");
   at = ag.render(cx);
   const space = find(st, "space-s0"), agent = find(at, "ag-t0");
-  assert.ok(strings(space).includes("project 0"), `space identity at ${width}`);
+  assert.deepEqual(strings(inFlow(space)[0].items[0]), ["project 0"], `space name leads the row at ${width}`);
   assert.ok(strings(agent).includes("local task"), `agent identity at ${width}`);
   assert.equal(space.style.bg, "#2c2c2f");
   assert.equal(agent.style.bg, "#2c2c2f");
@@ -170,7 +170,6 @@ for (const width of [180, 200, 240, 268, 480]) {
   assert.equal(elbow.left + elbow.w + 4, child.style.pl + (18 - 14) / 2, "the turn stops 4px before the child icon");
   f.terminals().pop();
   assert.equal(space.items[0].style.gap, 8);
-  assert.equal(space.items[0].items[0].style.size, 18);
   assert.equal(find(st, "spaces-heading").style.pr, find(at, "agents-heading").style.pr, "header actions share a right edge");
   assert.equal(find(at, "controls-t0").style.gap, 4);
   for (const id of ["status-t0", "status-vps/t2", "sub-status-child", "sub-status-grandchild"]) assert.equal(find(at, id).style.size, 20);
@@ -574,8 +573,9 @@ for (const width of [180, 200, 240, 268, 480]) {
 {
   const f = fixture(240), ag = f.load("personal-agents"), sp = f.load("personal-spaces");
   const worktree = sp.row({ w: f.spaces()[1], i: 1, g: null, tree: "└─" }, f.theme());
-  assert.equal(inFlow(worktree)[0].style.pl, 20, "worktree icon lines up with a sub-agent's");
-  assert.equal(inFlow(worktree)[0].items[0].style.size, 18);
+  assert.equal(inFlow(worktree)[0].style.pl, 20, "worktree names sit one level in");
+  assert.deepEqual(strings(inFlow(worktree)[0].items[0]), ["project 1"], "the first column contains the worktree name");
+  assert.ok(!walk(worktree).some(node => node.source === "mods/workspace-chrome/branch.svg"));
   const treeLines = row => row.items.filter(n => "absolute" in n.style).map(n => [n.style.left, "border_b" in n.style ? "elbow" : "line"]);
   assert.deepEqual(treeLines(worktree), [[16.25, "elbow"]], "last worktree turns in from under its checkout");
   assert.deepEqual(treeLines(sp.row({ w: f.spaces()[1], i: 1, g: null, tree: "├─" }, f.theme())), [[16.25, "line"], [16.25, "elbow"]], "a middle worktree keeps the line going");
@@ -588,11 +588,14 @@ for (const width of [180, 200, 240, 268, 480]) {
     const ids = () => [...sp.ordered().map(r => r.w.id)];
     assert.deepEqual(ids(), ["s0", "s1", "s2"]);
     let list = sp.render(cx), parent = find(list, "space-s0");
-    assert.equal(find(parent, "space-fold-s0"), null, "the avatar stays until hovered");
+    assert.equal(find(parent, "space-fold-s0"), null, "the fold control appears on hover");
+    assert.deepEqual(strings(inFlow(parent)[0].items[0]), ["project 0", "main"]);
+    assert.deepEqual(strings(inFlow(find(list, "space-s1"))[0].items[0]), ["project 1", "x"]);
     fire(parent, "on_hover", true, cx);
-    const arrow = find(sp.render(cx), "space-fold-s0");
-    assert.equal(arrow.items[0].source, "mods/workspace-chrome/chevron-down.svg", "hovered, the avatar turns into the fold arrow");
-    assert.equal(arrow.style.size, 18, "the arrow keeps the avatar's slot");
+    parent = find(sp.render(cx), "space-s0");
+    const arrow = find(parent, "space-fold-s0");
+    assert.equal(inFlow(parent)[0].items[1], arrow, "the fold arrow follows the name and branch");
+    assert.equal(arrow.items[0].source, "mods/workspace-chrome/chevron-down.svg");
     let stopped = false;
     fire(arrow, "on_mouse_down:left", {}, { ...cx, stop_propagation() { stopped = true; } });
     assert.ok(stopped, "pressing the arrow neither selects nor drags the space");
@@ -604,7 +607,7 @@ for (const width of [180, 200, 240, 268, 480]) {
     assert.equal(find(sp.render(cx), "space-fold-s0").items[0].source, "mods/workspace-chrome/chevron-right.svg");
     fire(find(sp.render(cx), "space-s0"), "on_hover", false, cx);
     list = sp.render(cx);
-    assert.ok(find(list, "space-s0").items.length && !find(list, "space-fold-s0"), "leaving restores the avatar");
+    assert.equal(find(list, "space-fold-s0"), null, "leaving hides the fold arrow");
     const count = find(list, "space-count-s0");
     assert.deepEqual([strings(count), count.style.text_color], [["1"], f.theme().dim], "folded, a dim count says how many");
     fire(count, "on_click", {}, cx);
