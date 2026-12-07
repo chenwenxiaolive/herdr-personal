@@ -576,7 +576,7 @@ export default class Spaces extends View {
       .children(states.map(state => h_flex().id(`space-agent-${w.id}-${state}`).flex_none().gap(3).items_center()
         // Keep agent icons in the same column for working, blocked, done and idle.
         .child(h_flex().size(14).flex_none().items_center().justify_center().child(mark(state)))
-        .when(state !== "question", el => el.child(div().text_size(11)
+        .when(state !== "question" && counts[state] > 1, el => el.child(div().text_size(11)
           .text_color(state === "idle" ? t.dim : t[state]).child(String(counts[state]))))));
   }
 

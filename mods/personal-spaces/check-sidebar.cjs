@@ -802,6 +802,9 @@ for (const width of [180, 200, 240, 268, 480]) {
   tree = sp.render(cx);
   assert.equal(find(tree, "space-agents-s0").style.accessibility_label, "Needs you: 1, Working: 2, Done: 1, Idle: 1", "a project shows every state count, not just its highest priority");
   assert.deepEqual(strings(find(tree, "space-agent-s0-working")), ["2"]);
+  for (const state of ["blocked", "done", "idle"]) {
+    assert.equal(find(tree, `space-agent-s0-${state}`).items.length, 1, `a single ${state} agent shows only its status icon`);
+  }
   assert.equal(find(tree, "space-agents-s2").style.accessibility_label, "Needs you: 1");
   f.terminals().find(term => term.address === "child").status = "error";
   f.terminals().find(term => term.address === "child").state = "exited";
@@ -828,7 +831,7 @@ for (const width of [180, 268, 480]) {
   a.title = "Sample task";
   tree = sp.render(cx);
   assert.equal(find(tree, "space-agent-s0-question"), null, "answer clears the pending badge");
-  assert.ok(find(tree, "space-agent-s0-working"), "the original running indicator returns");
+  assert.equal(find(tree, "space-agent-s0-working").items.length, 1, "a single running agent shows only its spinner");
 }
 
 for (const width of [180, 268, 480]) {
