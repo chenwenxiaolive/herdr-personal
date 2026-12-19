@@ -12,8 +12,6 @@ Codex 标题以 `Action Required` 开头时，问题所属的 Space 优先显示
 
 每个 Space 基础行高 50px；repo/worktree 名称在上，Git 分支及领先/落后提交数在下。无 Git 信息的项目仅显示名称，Agent 状态固定在右侧。
 
-左下角的「已用额度」跟随当前 Space 所在机器，每五分钟刷新。面板只列出成功读取的服务，显示各时间窗口的已用百分比和距离重置的时间。Codex 通过本机 CLI 的额度接口读取，Antigravity 通过 `agy usage --json` 读取。Claude Code 使用该机器上文件保存的 Claude.ai 登录向 Anthropic 查询。远程机器通过 Herdr 已有连接执行 Python 3 采集器，只返回显示所需的额度数据。
-
 本机（This computer，macOS/Linux）和每台远程 Linux 服务器的标题下显示 CPU 使用率、内存使用率及系统盘已用/总容量（GiB），每 5 秒刷新。CPU 按相邻两次系统计数器采样计算，首次采样显示 `—`。Linux 读取 `/proc/stat` 和 `/proc/meminfo`，内存为 `MemTotal - MemAvailable`；macOS 使用系统 CPU 计数器、`vm_stat` 和 `sysctl`，内存包含应用、不可分页和压缩内存，扣除可清除内存。macOS 采样使用系统 Python 3，无第三方依赖。仅通过现有连接执行只读采样，不安装服务。服务器断开、读取失败或数据过期时显示 `—`。同一台机器的多个 Space 共用一次采样，收起项目列表后仍显示资源占用；没有连接服务器时也显示本机数据。
 
 Spaces 面板运行时，每 5 分钟自动 fetch 已打开项目的远程分支；首次识别仓库后也会执行。同一台机器上共享 Git 目录的 worktree 只 fetch 一次，同时最多处理两个仓库。完成后刷新所有相关 Space 的 `↑领先 / ↓落后`。计数仍以各分支的 upstream 为准。

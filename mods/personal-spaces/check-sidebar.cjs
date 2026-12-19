@@ -72,7 +72,7 @@ function fixture(width) {
     spaces: () => spaces, agents: () => agents, terminals: () => terminals, panes: () => panes,
     machines: () => [{ name: "vps", layout: "ready" }], focused: () => shown,
     exec: async () => ({ code: 1, stdout: "" }),
-    window: () => ({ platform: "macos" }), props: () => ({}), checking: () => true, theme: () => theme,
+    window: () => ({ platform: "macos" }), props: () => ({}), theme: () => theme,
     settings: () => ({ zoom: 1 }), home: () => "/home/test",
     layout: () => ({ children: Object.values(slots) }), shared: key => state[key],
     setShared: (key, value) => { state[key] = value; }, setAgentOrder() {},
@@ -272,18 +272,6 @@ for (const width of [180, 200, 240, 268, 480]) {
   fire(find(header, "sidebar-toggle"), "on_click", {}, cx);
   assert.deepEqual(f.calls.pop(), ["layout.toggle", { id: "sidebar" }]);
   const footer = f.load("personal-chrome", { footer: true });
-  const quotaSample = (used, reset) => ({ groups: [{ name: "Codex", plan: "pro", rows: [{ label: "7天", used, reset }] }] });
-  footer.quota.set(null, quotaSample(17, null));
-  footer.quota.set("vps", quotaSample(65, null));
-  assert.ok(strings(find(footer.render(cx), "quota-list")).includes("17%"));
-  f.spaces()[0].active = false;
-  f.spaces()[2].active = true;
-  const remoteQuota = strings(find(footer.render(cx), "quota-list"));
-  assert.ok(remoteQuota.includes("65%") && !remoteQuota.includes("17%"), "switching spaces selects the host's own quota");
-  footer.quota.set("vps", quotaSample(65, 1));
-  assert.ok(strings(find(footer.render(cx), "quota-list")).includes("待刷新"), "expired buckets hide their percentage");
-  f.spaces()[2].active = false;
-  f.spaces()[0].active = true;
   const settings = find(footer.render(cx), "settings");
   assert.equal(settings.items[0].style.size, 18);
   assert.equal(settings.style.gap, 8);
